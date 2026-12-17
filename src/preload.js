@@ -227,6 +227,15 @@ contextBridge.exposeInMainWorld("auralfm", {
   onPlayerState: (fn) => ipcRenderer.on("player:state", (_e, s) => fn(s)),
   playerNow: () => ipcRenderer.invoke("player:now"),
 
+  // the radio guide (src/main/ipc-guide.js): a development or beta build only
+  guideAvailable: () => ipcRenderer.invoke("guide:available"),
+  guideAsk: (text) => ipcRenderer.invoke("guide:ask", text),
+  guideCancel: () => ipcRenderer.send("guide:cancel"),
+  guideNew: () => ipcRenderer.send("guide:new"),
+  onGuideEvent: (fn) => ipcRenderer.on("guide:event", (_e, m) => fn(m)),
+  onGuideAct: (fn) => ipcRenderer.on("guide:act", (_e, m) => fn(m)),
+  guideActed: (id, err) => ipcRenderer.send("guide:acted", id, err || null),
+
   // windows
   openExplore: () => ipcRenderer.send("explore:open"),
   hide: () => ipcRenderer.send("popover:hide"),

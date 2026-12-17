@@ -660,6 +660,29 @@
   #newsSrc{font-size:14px}
   #newsSrc[aria-pressed="true"]{color:var(--accent)}
   #newsClose{font-size:16px}
+  /* The radio guide (explore-guide.js): the headlines' panel, with a
+     conversation in place of the list and a question box at the foot. */
+  .guidelog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 17px 12px;
+    display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5;color:var(--label)}
+  .guidelog::-webkit-scrollbar{width:0}
+  .guidehint{margin:0;color:var(--label2)}
+  .guideq{align-self:flex-end;max-width:85%;margin:0;padding:7px 11px;border-radius:var(--r-lg);
+    background:var(--fill-hi);white-space:pre-wrap;overflow-wrap:anywhere}
+  .guidea{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .guideerr{margin:0;color:var(--err)}
+  .guideask{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 2px;border-top:.5px solid var(--line)}
+  .guideask textarea{width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:13px;line-height:1.4;
+    color:var(--label);background:var(--fill);border:0;border-radius:var(--r-md);padding:8px 10px;
+    box-shadow:inset 0 0 0 .5px var(--line)}
+  .guideask textarea::placeholder{color:var(--label3)}
+  .guideask textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .guiderow{display:flex;align-items:center;gap:8px}
+  .guiderow .sheetbtn{min-height:28px}
+  .guiderow .sheetbtn:focus-visible,#guidepanel button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .guidestatus{flex:1;min-width:0;font-size:13px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #guideNew{font-size:18px}
+  #guideClose{font-size:16px}
+  @media (pointer:coarse){.guiderow .sheetbtn{min-height:44px;padding:0 18px}}
   .newslist{flex:1;overflow-y:auto;padding:0 7px 10px}   /* the rail's .scroll */
   .newslist::-webkit-scrollbar{width:0}
   /* The reader. Measured for prose rather than for a list: longer line height,
@@ -2110,6 +2133,9 @@
   <!-- Your show (explore-studio.js). A prototype: shown only in a development
        build or on a local web preview until it is ready to be seen. -->
   <button id="studioBtn" title="Your show" data-i18n-title="studio.open" aria-pressed="false" hidden></button>
+  <!-- The radio guide (explore-guide.js): a development or beta build that
+       has the guide program. Hidden everywhere else, the web included. -->
+  <button id="guideBtn" title="Guide" data-i18n-title="guide.open" aria-pressed="false" aria-controls="guidepanel" hidden></button>
   <button id="layersBtn" title="Layers" data-i18n-title="ctl.layers" aria-pressed="false"></button>
   <button id="favBtn" title="Favorites" data-i18n-title="app.favorites"></button>
   <input id="q" type="search" aria-label="Search a city, country, or station" placeholder="Search a city, country, or station" data-i18n-ph="app.searchPlaceholder"
@@ -2185,6 +2211,29 @@
           <button id="studioClose" title="Close" aria-label="Close" data-i18n-title="ctl.close">×</button>
         </div>
         <div class="studiobody" id="studiobody"></div>
+      </aside>
+
+      <!-- The radio guide: ask for somewhere to go, and it goes there
+           (explore-guide.js, src/main/ipc-guide.js). Same side as the
+           headlines and the studio, one of them at a time. -->
+      <aside class="newspanel guide" id="guidepanel" hidden aria-labelledby="guidetitle">
+        <div class="newshead">
+          <b id="guidetitle" tabindex="-1" data-i18n="guide.title">Guide</b>
+          <button type="button" id="guideNew" title="New conversation" aria-label="New conversation" data-i18n-title="guide.new">+</button>
+          <button type="button" id="guideClose" title="Close" aria-label="Close" data-i18n-title="ctl.close">×</button>
+        </div>
+        <div class="guidelog" id="guidelog" role="log" aria-live="polite" aria-labelledby="guidetitle">
+          <p class="guidehint" id="guidehint" data-i18n="guide.hint">Ask for a place, a sound or a mood, and the guide finds a station and plays it.</p>
+        </div>
+        <form class="guideask" id="guideask">
+          <label class="sronly" for="guideinput" data-i18n="guide.label">Ask the guide</label>
+          <textarea id="guideinput" rows="2" maxlength="2000" placeholder="Late-night jazz somewhere warm" data-i18n-ph="guide.placeholder"></textarea>
+          <div class="guiderow">
+            <span class="guidestatus" id="guidestatus" role="status"></span>
+            <button type="button" class="sheetbtn" id="guidestop" hidden data-i18n="guide.stop">Stop</button>
+            <button type="submit" class="sheetbtn primary" id="guidego" data-i18n="guide.ask">Ask</button>
+          </div>
+        </form>
       </aside>
     </div>
   </div>
@@ -2471,6 +2520,7 @@
 <script src="explore-search.js"></script>
 <script src="explore-shortwave.js"></script>
 <script src="explore-brand.js"></script>
+<script src="explore-guide.js"></script>
 <script src="explore.js"></script>
 </body>
 </html>

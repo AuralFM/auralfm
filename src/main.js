@@ -969,7 +969,7 @@ const ctx = {
   get explore() { return explore && !explore.isDestroyed() ? explore : null; },
   POPOVER, broadcast, getPrefs, getStrings, hide, hydrateMine, layerState, load, lockDown, maxPopoverHeight, openExplore, openOutside, openSettings, refreshChat, save, setLayer, setPrefs, visible,
 };
-for (const mod of ["errors","app","catalog","player","chat","globe","card","cleared","room"]) require(`./main/ipc-${mod}`)(ctx);
+for (const mod of ["errors","app","catalog","player","chat","globe","card","cleared","room","guide"]) require(`./main/ipc-${mod}`)(ctx);
 
 
 /** Repaint every chat channel from main's copy, after a rule changed. */

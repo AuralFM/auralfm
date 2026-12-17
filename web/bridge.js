@@ -1151,6 +1151,9 @@
   // here as nothing, or the Proxy below would answer it with a function and
   // Explore would show the room's tag.
   api.roomOpen = null;
+  // The radio guide runs a program beside the desktop app; the web has none.
+  // Named as nothing for the same reason as the room.
+  api.guideAvailable = null;
   window.auralfm = new Proxy(api, {
     get(target, key) {
       if (key in target) return target[key];
