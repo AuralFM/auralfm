@@ -53,11 +53,13 @@ if (fs.existsSync(OUT)) {
 if (!fs.existsSync(TMP)) {
   fs.mkdirSync(path.dirname(TMP), { recursive: true });
   console.log("lights: fetching Black Marble (6.8 MB)…");
-  const res = await fetch(SRC, { headers: { "user-agent": UA } });
+  // Not fatal, whether NASA answers with an error or not at all (a connection
+  // that times out threw here and failed the build). The globe falls back to
+  // the vendored night texture, which is the same imagery and merely smaller.
+  const res = await fetch(SRC, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(60_000) })
+    .catch((e) => ({ ok: false, status: e?.cause?.code || e?.name || "no answer" }));
   if (!res.ok) {
-    // Not fatal. The globe falls back to the vendored night texture, which is
-    // the same imagery and merely smaller.
-    console.warn(`lights: HTTP ${res.status} — skipping, globe will use earth-night.jpg`);
+    console.warn(`lights: ${res.status} — skipping, globe will use earth-night.jpg`);
     process.exit(0);
   }
   fs.writeFileSync(TMP, Buffer.from(await res.arrayBuffer()));
