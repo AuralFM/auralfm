@@ -1174,3 +1174,45 @@ async function runPopover(script, { songTitle } = {}) {
   if (!/\.studio \.meter b\{[^}]*transform:scaleX\(0\)/.test(html)) gaps.push("the meters are not drawn as a scale");
   gaps.length ? fail(name, gaps.join("; ")) : pass("the meters and the progress bar are scaled, so a frame of them recalculates no layout");
 }
+
+// ── the guide plays nothing a listener could not ─────────────────────────────
+// The radio guide (src/guide.js, src/main/ipc-guide.js) is a program that
+// chooses stations by itself. Two things keep it inside the rules a listener
+// is held to: a station held back where the listener is never reaches the
+// player, and the program it runs is a path fixed in main, never one a renderer
+// names. Explore carries out a play through goToPlace() and tune(), the same
+// calls a click makes.
+{
+  console.log("\nthe guide plays nothing a listener could not");
+  const { createRequire } = await import("node:module");
+  const req = createRequire(import.meta.url);
+  const gaps = [];
+  // A stand-in catalogue: one station, held back here.
+  const catPath = req.resolve(R("src/catalog.js")), guidePath = req.resolve(R("src/guide.js"));
+  const real = req.cache[catPath];
+  req.cache[catPath] = { id: catPath, filename: catPath, loaded: true, exports: {
+    byId: (id) => (id === "held-1" ? { id, title: "Held", held: true, pi: 1 } : id === "free-1" ? { id, title: "Free", pi: 2 } : null),
+    placeById: () => null, search: () => [], placeSearch: () => ({ places: [] }),
+  } };
+  delete req.cache[guidePath];
+  try {
+    const guide = req(guidePath);
+    const acts = [];
+    const act = async (kind) => { acts.push(kind); };
+    const held = await guide.answer("play_station", { id: "held-1" }, act).then(() => "played", (e) => e.message);
+    if (held === "played" || acts.length) gaps.push("a held-back station was played");
+    const free = await guide.answer("play_station", { id: "free-1" }, act).then(() => "played", (e) => e.message);
+    if (free !== "played" || acts.join() !== "play") gaps.push(`a station that may play did not (${free})`);
+    if (!guide.TOOLS.every((t) => t.input_schema?.additionalProperties === false)) gaps.push("a tool takes arguments it does not name");
+  } finally {
+    if (real) req.cache[catPath] = real; else delete req.cache[catPath];
+    delete req.cache[guidePath];
+  }
+  const ipc = readSrc("src/main/ipc-guide.js");
+  if (!/spawn\(program, \[\]/.test(ipc) || /guide:ask"[^]*?spawn\(text/.test(ipc)) gaps.push("the guide's program is not a fixed path");
+  if (/ipcMain\.(?:handle|on)\("guide:[a-z]+", \(_e, [a-z]+\) => [^]{0,200}?findProgram\([a-z]/.test(ipc)) gaps.push("a renderer names the program");
+  const ex = readSrc("src/renderer/explore-guide.js");
+  if (!/await goToPlace\(ch\.pi[^]{0,80}?api\.tune\(ch\)/.test(ex)) gaps.push("Explore plays the guide's station some other way than a click does");
+  gaps.length ? fail("the radio guide", gaps.join("; "))
+              : pass("a held-back station is refused before it reaches the player; the program is a fixed path; plays go through goToPlace() and tune()");
+}

@@ -348,7 +348,9 @@ function page(srcName, outName, { title, heading = "", hidden = false, before, b
     html = html.replace('<link rel="manifest"', `<link rel="preload" href="web/web.css" as="style">
 <link rel="preload" href="data/stations.min.json" as="fetch" crossorigin>
 <link rel="preload" href="vendor/globe.gl.min.js" as="script">
-${["earth-blue-marble.jpg crossorigin", "night-sky.png crossorigin", "earth-night.jpg", "earth-topology.png", "earth-lights.jpg"].map((t) => {
+${["earth-blue-marble.jpg crossorigin", "night-sky.png crossorigin", "earth-night.jpg", "earth-topology.png", "earth-lights.jpg"]
+  // The city lights may be absent (scripts/lights.mjs): no preload of a 404.
+  .filter((t) => fs.existsSync(R("src", "renderer", "vendor", t.split(" ")[0]))).map((t) => {
   // A phone preloads the half-size pictures it will use (LITE below), a wide
   // screen the full ones: the two media queries are each other's complement.
   const [file, cors = ""] = t.split(" ");
@@ -400,7 +402,7 @@ ${["earth-blue-marble.jpg crossorigin", "night-sky.png crossorigin", "earth-nigh
  * Dropped from the copy and from the pages that referenced them.
  */
 // The studio is the paid desktop app's (Your show), so the web does not carry it at all.
-const DESKTOP_ONLY = ["kiwi.js", "explore-shortwave.js", "popover.js", "splash.js", "explore-studio.js", "studio-deck.js", "room.js"];
+const DESKTOP_ONLY = ["kiwi.js", "explore-shortwave.js", "popover.js", "splash.js", "explore-studio.js", "studio-deck.js", "explore-guide.js", "room.js"];
 
 page("explore.html", "index.html", {
   title: FIND_TITLE,
@@ -436,6 +438,10 @@ copy("src/renderer/vendor", "vendor");
   fs.mkdirSync(path.join(OUT, "vendor", "lite"), { recursive: true });
   for (const [file, width, as = file, quality] of LITE) {
     const src = R("src", "renderer", "vendor", file), made = path.join(cache, as);
+    // The city lights are the one optional picture: scripts/lights.mjs skips
+    // them when NASA does not answer, and the globe loads them with a catch.
+    // Any other missing picture still fails the build.
+    if (file === "earth-lights.jpg" && !fs.existsSync(src)) { console.warn("web: no earth-lights.jpg, the globe uses earth-night.jpg"); continue; }
     if (!fs.existsSync(made) || fs.statSync(made).mtimeMs < fs.statSync(src).mtimeMs) {
       resize(src, made, width, quality ? { quality } : {});
     }

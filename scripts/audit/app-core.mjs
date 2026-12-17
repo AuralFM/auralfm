@@ -496,7 +496,13 @@ const KEYWORDS = new Set(["if","for","while","switch","catch","return","typeof",
   if (!/marketLookup\(raw\)[\s\S]{0,900}?set\(\{ priceCoins: \[\.\.\.coins, r\.symbol\] \}\)/.test(setJs)) gaps.push("Settings keeps a coin without asking whether it has a price");
   const bar = html.match(/<div class="toolbar">([\s\S]*?)\n<\/div>/);
   const ids = bar ? [...bar[1].matchAll(/<(?:button|input)[^>]*\bid="([^"]+)"/g)].map((m) => m[1]) : [];
-  if (ids.join(",") !== "studioBtn,layersBtn,favBtn,q,setBtn") gaps.push(`the toolbar holds ${ids.join(", ") || "nothing found"}`);
+  // The studio and the guide are test-build buttons, in the markup hidden: a
+  // listener's toolbar is still the four.
+  if (ids.join(",") !== "studioBtn,guideBtn,layersBtn,favBtn,q,setBtn") gaps.push(`the toolbar holds ${ids.join(", ") || "nothing found"}`);
+  for (const id of ["studioBtn", "guideBtn"]) {
+    if (!new RegExp(`<button id="${id}"[^>]*\\bhidden\\b`).test(html)) gaps.push(`${id} shows before a test build asks for it`);
+  }
+  if (!/api\.guideAvailable = null;/.test(bridge)) gaps.push("the web shows the guide's button");
   if (!/<div class="headrow"><h2><\/h2>[\s\S]{0,400}?id="newsBtn"/.test(html)) gaps.push("headlines are not beside the town's name");
   if (!/id="play"[^>]*><\/button>[\s\S]{0,300}?id="tripBtn"/.test(html)) gaps.push("the shuffle is not beside play");
   // The web's bridge answers any unknown name with a function, so the room's
