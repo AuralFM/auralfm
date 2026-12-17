@@ -1216,3 +1216,42 @@ async function runPopover(script, { songTitle } = {}) {
   gaps.length ? fail("the radio guide", gaps.join("; "))
               : pass("a held-back station is refused before it reaches the player; the program is a fixed path; plays go through goToPlace() and tune()");
 }
+
+// ── a beta carries the guide; a release never does ──────────────────────────
+// An installed beta looked for the guide's program beside the repo checkout,
+// which an installed app is not, and never showed the guide. The program is
+// now put inside the app by scripts/after-pack.cjs, in a build with a channel
+// only, and only when it was built for that build's CPU. A release must not
+// carry a program it would never run.
+{
+  console.log("\na beta carries the guide; a release never does");
+  const { createRequire } = await import("node:module");
+  const req = createRequire(import.meta.url);
+  const os = await import("node:os");
+  const gaps = [];
+  const { guideSource, packGuide } = req(R("scripts/after-pack.cjs"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "auralfm-guide-pack-"));
+  try {
+    const agent = path.join(tmp, "target");
+    fs.mkdirSync(path.join(agent, "release"), { recursive: true });
+    fs.writeFileSync(path.join(agent, "release", "aural-guide"), "stand-in");
+    const intel = { agent, archs: () => ["x86_64"] };
+    if (guideSource("", "x64", intel) !== null) gaps.push("a release build takes the guide");
+    if (guideSource("beta", "x64", intel) !== path.join(agent, "release", "aural-guide")) gaps.push("a beta build does not take the guide");
+    if (guideSource("beta", "arm64", intel) !== null) gaps.push("an Apple-silicon build takes an Intel guide");
+    const appDir = path.join(tmp, "AuralFM.app");
+    const warn = console.warn, log = console.log;
+    console.warn = console.log = () => {};
+    let releaseTo, betaTo;
+    try { releaseTo = packGuide(appDir, "", "x64", intel); betaTo = packGuide(appDir, "beta", "x64", intel); }
+    finally { console.warn = warn; console.log = log; }
+    if (releaseTo !== null) gaps.push("a release app was given the guide");
+    if (!betaTo || !fs.existsSync(betaTo) || !(fs.statSync(betaTo).mode & 0o100)) gaps.push("a beta app has no runnable guide");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  const ipc = readSrc("src/main/ipc-guide.js"), pack = readSrc("scripts/after-pack.cjs");
+  if (!/path\.join\(process\.resourcesPath, "guide", "aural-guide"\)/.test(ipc)) gaps.push("an installed app does not look inside itself for the guide");
+  if (!/"Contents", "Resources", "guide", "aural-guide"/.test(pack)) gaps.push("after-pack puts the guide somewhere the app does not look");
+  if (!/extraMetadata\?\.buildChannel/.test(pack)) gaps.push("after-pack does not read the build's channel");
+  gaps.length ? fail("the guide in a packed app", gaps.join("; "))
+              : pass("only a build with a channel, and only for its own CPU, carries aural-guide in Contents/Resources/guide, where the app looks");
+}
