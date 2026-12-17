@@ -1,6 +1,6 @@
 /**
  * IPC: The radio guide. Explore asks a question; main runs the guide program
- * (aural-guide, from ../auralfm-agent) and carries its tool calls to src/guide.js.
+ * (aural-guide, built in ../auralfm-agent) and carries its tool calls to src/guide.js.
  *
  * The guide is a separate program that speaks JSON, one object per line, on its
  * stdin and stdout. It holds the conversation and calls Claude with the key in
@@ -19,13 +19,19 @@ const path = require("node:path");
 const readline = require("node:readline");
 const guide = require("../guide");
 
-/** The program, if this machine has it: an override, then a release build, then a debug one. */
+/**
+ * The program, if this app has it. An installed beta or staging build carries
+ * it inside (scripts/after-pack.cjs); a development run takes it from the agent
+ * checkout beside this one, a release build before a debug one. AURALFM_GUIDE
+ * overrides both.
+ */
 function findProgram() {
   const beside = path.resolve(__dirname, "..", "..", "..", "auralfm-agent", "target");
   const candidates = [
     process.env.AURALFM_GUIDE,
-    path.join(beside, "release", "aural-guide"),
-    path.join(beside, "debug", "aural-guide"),
+    ...(app.isPackaged
+      ? [path.join(process.resourcesPath, "guide", "aural-guide")]
+      : [path.join(beside, "release", "aural-guide"), path.join(beside, "debug", "aural-guide")]),
   ].filter(Boolean);
   return candidates.find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } }) || null;
 }
