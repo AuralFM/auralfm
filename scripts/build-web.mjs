@@ -691,7 +691,9 @@ const APART = new Set(["web/launch.js"]);
  * that was renamed cannot quietly fall out of the cache.
  */
 {
-  const shell = ["./", "index.html", "manifest.webmanifest", "web/web.css"];
+  // settings.html is the Settings sheet's page (web/sheet.js): without it, a
+  // phone with no signal got the whole app again inside the sheet.
+  const shell = ["./", "index.html", "settings.html", "manifest.webmanifest", "web/web.css"];
   // Nested folders keep their own path (this once doubled it: data/profiles/
   // profiles/00.json, 256 404s on every install, seen in here.now's analytics).
   // The station profiles are not precached at all: 32 MB on every phone, when

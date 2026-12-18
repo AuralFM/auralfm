@@ -1001,6 +1001,7 @@ function retranslateToggle() {
 
 async function applyStrings() {
   T = (await window.auralfm.strings()) || {};
+  document.documentElement.lang = T._lang || "en";
   for (const el of document.querySelectorAll("[data-i18n]")) {
     // The name and the status start as words ("Nothing playing") and then
     // belong to the player. This runs again on every change of any preference,

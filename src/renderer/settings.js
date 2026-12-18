@@ -53,6 +53,7 @@ function paint() {
 }
 
 function translate() {
+  document.documentElement.lang = T._lang || "en";
   for (const el of document.querySelectorAll("[data-i18n]")) {
     const s = T[el.dataset.i18n];
     if (s) el.textContent = s;
