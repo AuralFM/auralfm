@@ -534,10 +534,10 @@ function loadNews(country) {
 }
 
 // ── weather ──────────────────────────────────────────────────────────────────
-// Imperial for US locales, metric everywhere else — the app is used by whoever
-// clones it, and 87°F/30°C is the kind of detail that reads as wrong instantly.
-const US = /^en-US|^en$/.test(navigator.language || "");
-const temp = (c) => (US ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`);
+// Fahrenheit with miles, Celsius with kilometres: the one Distances setting
+// (explore-core.js, distUnit). It followed the browser's language on its own
+// once, and a listener who chose km still read 32°F beside "km away".
+const temp = (c) => (distUnit === "mi" ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`);
 
 async function loadWeather(place) {
   const el = $("wx");

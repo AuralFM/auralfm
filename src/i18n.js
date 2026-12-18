@@ -2019,7 +2019,9 @@ function resolve(code, systemLocale = "en") {
 /** Returns a flat key→string map with English filling any gaps. */
 function strings(code, systemLocale) {
   const lang = resolve(code, systemLocale);
-  return { ...en, ...(TABLES[lang] || {}) };
+  // "_lang" is the table's own code, for <html lang>: a screen reader picks
+  // its voice from it, and German read in an English voice is not German.
+  return { ...en, ...(TABLES[lang] || {}), _lang: lang };
 }
 
 module.exports = { LANGUAGES, resolve, strings };

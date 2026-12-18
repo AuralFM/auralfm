@@ -882,3 +882,66 @@ import { ROOT, R, fail, pass, skip, EXPLORE_FILES, readSrc, pkg } from "./lib.mj
       : pass(`${parts.length} scripts in ${bundles.length} files, in the page's order, web/launch.js first and apart, each part named in a map, nothing shipped twice`);
   }
 }
+
+// ── Settings opens on a phone with no signal ─────────────────────────────────
+// The Settings sheet (web/sheet.js) loads settings.html in a frame. It was not
+// in the offline copy, and the service worker answered any page it could not
+// fetch with index.html, so an installed iPhone with no signal (or with the
+// site unreachable) opened Settings onto a second copy of the whole app. The
+// worker is run here against a stand-in cache with the network gone.
+{
+  const name = "Settings opens on a phone with no signal";
+  console.log(`\n${name}`);
+  const gaps = [];
+  if (!/const shell = \[[^\]]*"settings\.html"/.test(readSrc("scripts/build-web.mjs"))) gaps.push("settings.html is not in the offline copy");
+  const src = readSrc("web/sw.js").replace("__BUILD__", "test").replace("__SHELL__", "[]");
+  const answer = async (cached, pathname) => {
+    let onFetch = null;
+    const res = (body) => ({ body });
+    const store = new Map(cached.map((p) => [p, res(p)]));
+    const match = async (req, opts) => {
+      const u = typeof req === "string" ? new URL(req, "https://x.test/") : new URL(req.url);
+      return store.get(u.pathname.replace(/^\//, "")) || null;
+    };
+    const ctx = {
+      self: { addEventListener: (type, fn) => { if (type === "fetch") onFetch = fn; }, location: { origin: "https://x.test" }, clients: {} },
+      caches: { match, open: async () => ({ match, put: async () => {}, add: async () => {} }), keys: async () => [], delete: async () => {} },
+      fetch: async () => { throw new TypeError("offline"); },
+      Response: { error: () => ({ body: "ERROR" }) },
+      URL, console,
+    };
+    ctx.location = ctx.self.location;
+    vm.runInNewContext(src, ctx);
+    let out = null;
+    onFetch({ request: { method: "GET", url: `https://x.test/${pathname}`, mode: "navigate" }, respondWith: (p) => { out = p; } });
+    return (await out)?.body;
+  };
+  try {
+    const both = ["index.html", "settings.html"];
+    if (await answer(both, "settings.html") !== "settings.html") gaps.push("offline, Settings is not answered with its own page");
+    if (await answer(["index.html"], "settings.html") === "index.html") gaps.push("offline, Settings is answered with the whole app");
+    if (await answer(both, "") !== "index.html") gaps.push("offline, the app itself no longer opens");
+  } catch (e) { gaps.push(`the worker did not run: ${e.message}`); }
+  gaps.length ? fail(name, gaps.join("; ")) : pass("settings.html is in the offline copy, and offline it is answered with itself, never with the app");
+}
+
+// ── the page says which language it is in; °F goes with miles ───────────────
+// Two settings that changed the words but not what the words meant. Choosing
+// German translated the interface and left <html lang="en">, so VoiceOver read
+// German in an English voice. And the temperature followed the browser's
+// language on its own: a listener who chose km read 32°F beside "km away".
+{
+  const name = "the page says which language it is in; °F goes with miles";
+  console.log(`\n${name}`);
+  const { createRequire } = await import("node:module");
+  const i18n = createRequire(import.meta.url)(R("src/i18n.js"));
+  const gaps = [];
+  if (i18n.strings("de", "en-US")._lang !== "de" || i18n.strings("system", "pt-BR")._lang !== "pt" || i18n.strings("system", "ja")._lang !== "en") gaps.push("the strings do not say which language they are");
+  for (const f of ["src/renderer/explore-prefs.js", "src/renderer/settings.js", "src/renderer/popover.js"]) {
+    if (!/document\.documentElement\.lang = T\._lang/.test(readSrc(f))) gaps.push(`${f} leaves <html lang> as it was`);
+  }
+  const panels = readSrc("src/renderer/explore-panels.js");
+  if (!/const temp = \(c\) => \(distUnit === "mi"/.test(panels) || /navigator\.language[^\n]*\n[^\n]*const temp/.test(panels)) gaps.push("the temperature does not follow the Distances setting");
+  if (!/prefs\.units !== prev\.units[^]{0,160}loadWeather\(selection\.place\)/.test(readSrc("src/renderer/explore-prefs.js"))) gaps.push("changing Distances leaves the weather in the old unit");
+  gaps.length ? fail(name, gaps.join("; ")) : pass("<html lang> follows the chosen language in Explore, Settings and the player; °F with miles, °C with km, redrawn on change");
+}

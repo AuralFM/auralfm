@@ -72,7 +72,16 @@ self.addEventListener("fetch", (e) => {
   if (request.mode === "navigate") {
     e.respondWith((async () => {
       try { return await fetch(request); }
-      catch { return (await caches.match("index.html")) || Response.error(); }
+      catch {
+        // The page's own cached copy first. index.html only stands in for the
+        // app itself: it once answered the Settings sheet's settings.html too,
+        // and a phone with no signal opened Settings onto a second copy of the
+        // whole app, loading the globe again inside the sheet.
+        const own = await caches.match(request, { ignoreSearch: true });
+        if (own) return own;
+        const app = /\/(index\.html)?$/.test(url.pathname);
+        return (app && (await caches.match("index.html"))) || Response.error();
+      }
     })());
     return;
   }

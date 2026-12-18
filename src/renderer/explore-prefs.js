@@ -78,7 +78,12 @@ function applyPrefs(next) {
   window.Tour?.maybeStart(next);
   const prev = prefs;
   prefs = { ...prefs, ...next };
-  refreshUnit();                     // km or mi, for the lines the page words itself
+  // km or mi, for the lines the page words itself. A change redraws the two on
+  // screen that carry a unit: the distance and the weather (°F with miles).
+  const unitDone = refreshUnit();
+  if (prev.units !== undefined && prefs.units !== prev.units && selection.place) {
+    unitDone.then(() => { paintDistance(); loadWeather(selection.place); });
+  }
   const r = document.documentElement;
 
   if (prefs.theme === "system") r.removeAttribute("data-theme");
@@ -111,6 +116,7 @@ const t = (key, fallback) => T[key] || fallback;
 
 async function applyStrings() {
   T = (await window.auralfm.strings()) || {};
+  document.documentElement.lang = T._lang || "en";
   for (const el of document.querySelectorAll("[data-i18n]")) {
     const v = T[el.dataset.i18n];
     if (v) el.textContent = v;
